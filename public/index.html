@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JWT Auth System</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #081120;
+      --panel: rgba(11, 20, 39, 0.86);
+      --panel-2: rgba(17, 30, 56, 0.9);
+      --text: #e5eefc;
+      --muted: #9eb2d4;
+      --line: rgba(136, 164, 211, 0.18);
+      --accent: #67e8f9;
+      --accent-2: #7c3aed;
+      --good: #34d399;
+      --bad: #f87171;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124, 58, 237, 0.35), transparent 28%),
+        radial-gradient(circle at top right, rgba(103, 232, 249, 0.22), transparent 24%),
+        linear-gradient(180deg, #050a14 0%, #081120 44%, #050a14 100%);
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 20px 56px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.2fr 0.8fr;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .hero-copy {
+      padding: 34px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-copy::after {
+      content: "";
+      position: absolute;
+      inset: auto -120px -120px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(103, 232, 249, 0.15), transparent 65%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(103, 232, 249, 0.09);
+      color: var(--accent);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      width: fit-content;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(36px, 6vw, 64px);
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+    }
+
+    .lede {
+      max-width: 60ch;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: #dce8ff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .stats {
+      padding: 22px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .panel p.small {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #d7e2f8;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: rgba(103, 232, 249, 0.55);
+      box-shadow: 0 0 0 4px rgba(103, 232, 249, 0.12);
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      color: #04111e;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #a5f3fc);
+      cursor: pointer;
+    }
+
+    button.secondary {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+
+    pre {
+      margin: 16px 0 0;
+      background: #050a14;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      overflow: auto;
+      min-height: 170px;
+      color: #cfe7ff;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin: 18px 0 12px;
+    }
+
+    .topbar code {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      color: #d5f6ff;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      line-height: 1;
+      white-space: nowrap;
+      max-width: 54%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar code[data-type="success"] {
+      color: #d1fae5;
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.32);
+    }
+
+    .topbar code[data-type="error"] {
+      color: #fee2e2;
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.32);
+    }
+
+    .topbar code[data-type="info"] {
+      color: #d5f6ff;
+      background: rgba(103, 232, 249, 0.1);
+      border-color: rgba(103, 232, 249, 0.22);
+    }
+
+    .status-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      flex: none;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .status-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notification-panel {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .notification-list {
+      display: grid;
+      gap: 12px;
+      max-height: 560px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .notification-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      animation: slideIn 180ms ease-out;
+    }
+
+    .notification-item.success {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .notification-item.error {
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.08);
+    }
+
+    .notification-item.info {
+      border-color: rgba(103, 232, 249, 0.28);
+      background: rgba(103, 232, 249, 0.07);
+    }
+
+    .notification-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .notification-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .notification-meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .notification-body {
+      margin: 0;
+      color: #d8e7ff;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notification-details {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(5, 10, 20, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #cfe7ff;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notification-empty {
+      min-height: 170px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align: center;
+      padding: 22px;
+    }
+
+    .notification-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .notification-banner strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .notification-banner span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .hero,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .shell {
+        padding-inline: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div class="card hero-copy">
+        <div class="eyebrow">JWT Auth System · Node.js · Express · MongoDB</div>
+        <h1>Secure login flow, now with a real browser UI.</h1>
+        <p class="lede">
+          This page sits on top of the existing authentication API. Use it to register,
+          log in, refresh tokens, inspect the current user, and log out without Postman.
+        </p>
+        <div class="chips">
+          <div class="chip">bcrypt password hashing</div>
+          <div class="chip">JWT access + refresh tokens</div>
+          <div class="chip">Protected /me route</div>
+          <div class="chip">Custom auth middleware</div>
+        </div>
+      </div>
+      <aside class="card stats">
+        <div class="stat">
+          <strong>Root URL</strong>
+          <span>Now serves this homepage instead of raw JSON.</span>
+        </div>
+        <div class="stat">
+          <strong>API Base</strong>
+          <span><code>/api/auth</code> for register, login, me, refresh, and logout.</span>
+        </div>
+        <div class="stat">
+          <strong>Try It</strong>
+          <span>Fill the forms below and watch the response panel update live.</span>
+        </div>
+      </aside>
+    </section>
+
+    <div class="topbar">
+      <div class="eyebrow">Live API Playground</div>
+      <code id="status">Ready</code>
+    </div>
+
+    <section class="grid">
+      <div class="card panel">
+        <h2>Register</h2>
+        <p class="small">Create a new user and store the password securely with bcrypt.</p>
+        <div class="field"><label for="regName">Name</label><input id="regName" placeholder="Enter Your Name" /></div>
+        <div class="field"><label for="regEmail">Email</label><input id="regEmail" placeholder="Enter Your Email" /></div>
+        <div class="field"><label for="regPassword">Password</label><input id="regPassword" type="password" placeholder="Enter Your Password" /></div>
+        <div class="actions">
+          <button id="registerBtn" type="button">Register</button>
+          <button id="fillDemoBtn" class="secondary" type="button">Fill demo data</button>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <h2>Login</h2>
+        <p class="small">Log in to receive a short-lived access token and a refresh token.</p>
+        <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" placeholder="Enter Your Email" /></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Enter Your Password" /></div>
+        <div class="actions">
+          <button id="loginBtn" type="button">Login</button>
+          <button id="loadTokensBtn" class="secondary" type="button">Load saved tokens</button>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <h2>Tokens & Actions</h2>
+        <p class="small">Use saved tokens to hit the protected route, refresh access, or log out.</p>
+        <div class="field"><label for="accessToken">Access Token</label><textarea id="accessToken" placeholder="Paste access token here"></textarea></div>
+        <div class="field"><label for="refreshToken">Refresh Token</label><textarea id="refreshToken" placeholder="Paste refresh token here"></textarea></div>
+        <div class="actions">
+          <button id="meBtn" type="button">Call /me</button>
+          <button id="refreshBtn" type="button">Refresh</button>
+          <button id="logoutBtn" class="secondary" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="card panel notification-panel">
+        <div class="notification-banner">
+          <div>
+            <h2>Notifications</h2>
+            <p class="small">Success and error responses appear here as readable cards.</p>
+          </div>
+          <div class="eyebrow">Live</div>
+        </div>
+        <div id="notificationList" class="notification-list" aria-live="polite" aria-atomic="false">
+          <div id="notificationEmpty" class="notification-empty">
+            No activity yet. Register, log in, or call an action to see notifications here.
+          </div>
+        </div>
+        <div class="footer-note">This panel is optimized for quick visual feedback on the right side of the page.</div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
